@@ -4190,6 +4190,23 @@ _zone="$(_zs tr lib_mail_dns_print alpha.example 2>/dev/null || true)"
 assert_has   "the note under a record is in Turkish too" "sondaki nokta kayda dahildir" "$_zone"
 assert_has   "the record itself is not touched"    "10 mail.alpha.example." "$_zone"
 assert_has   "and the list stays English where nobody chose Turkish" "the dot at the end belongs to the record" "$(_zs en lib_mail_dns_print alpha.example 2>/dev/null || true)"
+# The list is shown when a domain is added; the file to import comes with it, so nobody has to
+# go to the mail menu's item 7 for it afterwards.
+_zf_home="$(mktemp -d)"
+_zone="$( HOME="$_zf_home"; OPT_DRY_RUN=0; OPT_QUIET=0; lib_mail_dns_print alpha.example 2>/dev/null )"
+assert_true  "the list writes the zone file beside it" test -s "${_zf_home}/alpha.example.zone.txt"
+assert_has   "the one the menu writes"             '$ORIGIN alpha.example.' "$(cat "${_zf_home}/alpha.example.zone.txt" 2>/dev/null)"
+assert_has   "and says where it is"                "Import and Export): ${_zf_home}/alpha.example.zone.txt" "$_zone"
+assert_eq    "nothing half-written is left beside it" "alpha.example.zone.txt" "$(ls -A "$_zf_home")"
+assert_has   "the line is in Turkish too"          "içe aktarılacak dosya olarak" "$( HOME="$_zf_home"; OPT_QUIET=0; _zs tr lib_mail_dns_print alpha.example 2>/dev/null )"
+rm -f "${_zf_home}/alpha.example.zone.txt"
+_zone="$( HOME="$_zf_home"; OPT_DRY_RUN=1; OPT_QUIET=0; lib_mail_dns_print alpha.example 2>/dev/null )"
+assert_eq    "a dry run writes no file"            "" "$(ls -A "$_zf_home")"
+assert_lacks "and names none"                      "Import and Export):" "$_zone"
+_zone="$( HOME="${_zf_home}/missing"; OPT_DRY_RUN=0; OPT_QUIET=0; lib_mail_dns_print alpha.example 2>/dev/null; printf 'status=%s' "$?" )"
+assert_has   "a home it cannot write to does not stop the list" "status=0" "$_zone"
+assert_lacks "and no file is named"                "Import and Export):" "$_zone"
+rm -rf "$_zf_home"
 # every note the list can print has its Turkish: a new one would come out in English alone.
 # Those of this domain as it stands, and the ones only a relay, a key rotation or a webmail
 # bring into the list.

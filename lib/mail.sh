@@ -3434,6 +3434,11 @@ lib_mail_dns_print() {   # domain
   printf '\n'
   lib_note "And one your provider sets, not your DNS: the PTR record of $(lib_mail_host)'s address"
   lib_note "must say $(lib_mail_host). 'lomp mail test' tells you whether it does."
+  # whoever was shown the list has the file to import as well, without going to the mail
+  # menu's item for it afterwards
+  if lib_mail_dns_zone_file "$d" && [[ -n "$MAIL_ZONE_FILE" ]]; then
+    lib_note "The same records as a file to import (Cloudflare: DNS > Records > Import and Export): ${MAIL_ZONE_FILE}"
+  fi
   return 0
 }
 
@@ -3508,6 +3513,24 @@ lib_mail_dns_zone() {   # domain
     printf ';   A  webmail.%s  %s\n' "$d" "${ip:-the address of this server}"
   fi
   return 0
+}
+
+# The zone file, written where the mail menu's item writes it: <home>/<domain>.zone.txt, root's
+# home on a server, where WinSCP finds it. Through a temporary file, so one that could not be
+# finished never takes the place of a good one. Nothing in a dry run.
+lib_mail_dns_zone_file() {   # domain -> MAIL_ZONE_FILE (empty when nothing was written)
+  local d="$1" f="" tmp=""
+  MAIL_ZONE_FILE=""
+  (( OPT_DRY_RUN )) && return 0
+  f="${HOME:-/root}/${d}.zone.txt"
+  tmp="${f}.tmp.$$"
+  if ( umask 077; lib_mail_dns_zone "$d" >"$tmp" ) 2>/dev/null && [[ -s "$tmp" ]] \
+     && mv -f "$tmp" "$f" 2>/dev/null; then
+    MAIL_ZONE_FILE="$f"
+    return 0
+  fi
+  rm -f "$tmp" 2>/dev/null || true
+  return 1
 }
 
 # What DNS actually says today. Asked of the zone's own name servers, because a record that

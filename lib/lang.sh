@@ -849,6 +849,7 @@ LIB_TR_PAIRS=(
   'Server was provisioned on {1} - verifying and repairing the configuration (idempotent re-run)' 'Sunucu {1} tarihinde kuruldu - yapılandırma doğrulanıyor ve onarılıyor (yinelenebilir yeniden çalıştırma)'
   'They start working again when mail for {1} is enabled; remove them with '\''lomp mail alias del'\''' '{1} için posta etkinleştirildiğinde yeniden çalışırlar; '\''lomp mail alias del'\'' ile kaldırın'
   'Add these at your DNS provider. At Cloudflare every mail record is grey-cloud (DNS only):' 'Bunları DNS sağlayıcınızda ekleyin. Cloudflare'\''de her posta kaydı gri bulutludur (DNS only):'
+  'The same records as a file to import (Cloudflare: DNS > Records > Import and Export): {1}' 'Aynı kayıtlar içe aktarılacak dosya olarak (Cloudflare: DNS > Records > Import and Export): {1}'
   'could not write {1}/private/.wp-cli/config.yml; save Settings > Permalinks once in WordPress' '{1}/private/.wp-cli/config.yml yazılamadı; WordPress'\''te Settings > Permalinks (Ayarlar > Kalıcı bağlantılar) sayfasını bir kez kaydedin'
   'The mail configuration on this server is older than this command; bringing it up to date' 'Bu sunucudaki posta yapılandırması bu komuttan eski; güncelleniyor'
   'a proxied MX or mail name cannot receive mail. The webmail is the exception and says so.' 'proxy arkasındaki bir MX ya da mail adı posta alamaz. Webmail bunun istisnasıdır ve bunu belirtir.'
