@@ -13536,11 +13536,17 @@ assert_eq "a www-primary mark without www means nothing"     "wp.example"     "$
 _wp_probe() {
   sleep() { return 0; }
   curl() {
-    local a="" host="" redirecting=""
+    local a="" host="" redirecting="" https=0
     printf '%s\n' "$*" >>"$_wp/curl.log"
-    while (($# > 0)); do a="$1"; shift; if [[ "$a" == "-H" ]]; then host="${1#Host: }"; fi; done
+    while (($# > 0)); do
+      a="$1"; shift
+      if [[ "$a" == "-H" ]]; then host="${1#Host: }"; fi
+      if [[ "$a" == "--resolve" ]]; then host="${1%%:*}"; https=1; printf 'Host: %s https\n' "$host" >>"$_wp/curl.log"; fi
+    done
     redirecting="$(cat "$_wp/redirecting")"
     if [[ "$host" == "$redirecting" ]]; then printf '<!DOCTYPE html><html style="height:100%%"><title>301 Moved Permanently</title>'; return 0; fi
+    # the site's own .htaccess: every http:// request goes on to https://
+    if [[ -e "$_wp/force-https" ]] && (( ! https )); then printf '<!DOCTYPE html><html style="height:100%%"><title>301 Moved Permanently</title>'; return 0; fi
     printf 'server-setup-php-ok:8.3'
   }
   if [[ "${1:-}" == "said" ]]; then lib_domain_php_probe || printf '%s' "$OLS_TEST_OUTPUT" >"$_wp/said"; return 0; fi
@@ -13564,6 +13570,15 @@ assert_eq  "a redirect page instead of PHP's answer is a failure" 1 "$(run_isola
 : >"$_wp/said"
 assert_eq  "and says"                                         0 "$(run_isolated _wp_probe said)"
 assert_has "what came back"                                   "PHP probe returned: <!DOCTYPE html>" "$(cat "$_wp/said")"
+assert_has "having asked over https too, for the same name"   "Host: www.wp.example https" "$(cat "$_wp/curl.log")"
+# a site whose .htaccess sends http:// on to https:// (jetfilmizle.app, 2026-11-30: rename
+# put it back because of this): PHP's answer comes over https, so the probe succeeds
+D_WWW=0; D_WWW_PRIMARY=0; printf 'none' >"$_wp/redirecting"; : >"$_wp/curl.log"; : >"$_wp/force-https"
+assert_eq  "a site forcing https: the probe succeeds"         0 "$(run_isolated _wp_probe)"
+assert_has "asking http first"                                "http://127.0.0.1/ss-probe-" "$(cat "$_wp/curl.log")"
+assert_has "then https, pinned to this machine"               "--resolve wp.example:443:127.0.0.1 https://wp.example/ss-probe-" "$(cat "$_wp/curl.log")"
+assert_eq  "and the probe file is gone afterwards"            "" "$(find "$D_HOME/public_html" -name 'ss-probe-*')"
+rm -f "$_wp/force-https"
 assert_has "add and rename both go through this probe"        "lib_domain_php_probe ||" "$(declare -f lib_domain_add_main)$(declare -f lib_domain_rename_main)"
 assert_has "WordPress is installed under the same name"       'host="$(lib_domain_primary_host)"' "$(declare -f lib_domain_wp_install)"
 

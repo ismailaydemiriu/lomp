@@ -722,7 +722,7 @@ lib_domain_primary_host() {
 # serves pages: from the redirecting one comes OpenLiteSpeed's 301 page, not what PHP printed.
 lib_domain_php_probe() {
   (( OPT_DRY_RUN )) && return 0
-  local name="" f="" body="" i="" host=""
+  local name="" f="" body="" alt="" i="" host=""
   host="$(lib_domain_primary_host)"
   name="ss-probe-$(lib_random_hex 6).php"
   f="${D_HOME}/public_html/${name}"
@@ -731,6 +731,11 @@ lib_domain_php_probe() {
   for (( i = 0; i < 5; i++ )); do
     body="$(curl -s --max-time 15 -H "Host: ${host}" "http://127.0.0.1/${name}" 2>/dev/null || true)"
     [[ "$body" == server-setup-php-ok:* ]] && break
+    # a site whose own .htaccess sends every http:// request on to https:// (and a renamed one
+    # has no certificate yet): ask again over https, the name pinned to this machine, the
+    # certificate not checked - this is the server asking itself, not a visitor
+    alt="$(curl -sk --max-time 15 --resolve "${host}:443:127.0.0.1" "https://${host}/${name}" 2>/dev/null || true)"
+    if [[ "$alt" == server-setup-php-ok:* ]]; then body="$alt"; break; fi
     sleep 2
   done
   lib_domain_as_user rm -f -- "$f"
